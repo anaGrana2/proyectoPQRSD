@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="layout :: head('Panel IDEA PRO')">
+</head>
+
+<body class="min-h-screen flex flex-col bg-[#D9D9D9]" style="font-family: 'Poppins', sans-serif;">
+
+    <!-- Header (fragmento del layout) -->
+    <div th:replace="layout :: header"></div>
+
+    <!-- Contenido principal -->
+
+    <!-- Banner debajo del header -->
+    <section class="bg-[#0B2C66] text-white text-center h-[160px] mt-16 mb-16 flex items-start justify-center">
+        <h1 class="font-[Poppins] text-3xl md:text-5xl font-semibold leading-relaxed pt-6">
+            Consulta tu Petición, Queja, Reclamo <br />
+            Sugerencia o Denuncia
+        </h1>
+    </section>
+
+    <!-- Formulario -->
+    <main class="flex flex-1 items-start justify-center pt-[1%] pb-16">
+        <section class="w-full flex justify-center">
+            <div class="bg-[#F6F3FF] border border-gray-300 rounded-xl shadow-lg max-w-3xl w-[90%] md:w-[70%] p-8">
+
+                <!-- Título -->
+                <div class="flex items-center justify-center gap-3 mb-6">
+                    <i class="fas fa-file-alt text-3xl"></i>
+                    <h2 class="text-2xl md:text-3xl font-bold">Consulta el estado de tu PQRSD</h2>
+                </div>
+
+                <!-- Descripción -->
+                <p class="text-black text-sm mb-8 text-justify">
+                    Ingresa el número de radicado que te fue asignado al registrar tu solicitud.
+                    Con este número podrás hacer seguimiento al estado de tu petición, queja,
+                    reclamo, sugerencia o denuncia.
+                </p>
+
+                <!-- Formulario -->
+                <form th:action="@{/consulta}" method="post" class="space-y-6" aria-label="Formulario consulta PQRS">
+
+                    <!-- Radicado -->
+                    <div class="flex items-center gap-4">
+                        <label for="radicado" class="text-sm font-bold text-black w-40">Num. Radicado</label>
+                        <input id="radicado" name="radicado" type="text" required
+                            class="flex-1 px-3 py-2 bg-white border border-gray-400 rounded-md focus:outline-none focus:border-orange-500 focus:ring-orange-500" />
+                    </div>
+
+                    <!-- Identificación -->
+                    <div class="flex items-center gap-4">
+                        <label for="identificacion" class="text-sm font-bold text-black w-40">Num.
+                            Identificación</label>
+                        <input id="identificacion" name="identificacion" type="text" required class="flex-1 px-3 py-2 bg-white border border-gray-400 rounded-md 
+                   focus:outline-none focus:border-orange-500 focus:ring-orange-500
+                   disabled:bg-gray-300 disabled:cursor-not-allowed" />
+                    </div>
+
+                    <!-- Checkbox + Botón -->
+                    <div class="flex justify-between items-center pt-2">
+                        <!-- Checkbox -->
+                        <label class="flex items-center gap-2 text-sm font-semibold text-black">
+                            <input type="checkbox" id="anonimo" name="anonimo" class="w-4 h-4 accent-[#0B2C66]" />
+                            Soy ciudadano anónimo
+                        </label>
+
+                        <!-- Botón -->
+                        <button type="submit"
+                            class="inline-flex items-center gap-2 bg-orange-500 text-black font-semibold py-2 px-10 rounded-md shadow-sm transform hover:-translate-y-1 transition-all duration-300 hover:bg-[#0B2C66] hover:text-white">
+                            <span>Consultar</span>
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- Script -->
+    <script>
+        document.getElementById("anonimo").addEventListener("change", function () {
+            const identificacion = document.getElementById("identificacion");
+            if (this.checked) {
+                identificacion.value = "";
+                identificacion.disabled = true;
+            } else {
+                identificacion.disabled = false;
+            }
+        });
+    </script>
+    <!-- Scripts (fragmento del layout) -->
+    <div th:replace="layout :: scripts"></div>
+
+</body>
+
+</html>

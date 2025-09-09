@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="layout :: head('Detalle PQRSD')">
+    <meta charset="UTF-8">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"
+        integrity="sha512-papercopy..." crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+
+<body class="bg-gray-100 font-[Poppins]">
+    <!-- Header -->
+    <div th:replace="layoutFuncionario :: header"></div>
+    <!-- Sidebar -->
+    <div th:replace="layoutFuncionario :: sidebar"></div>
+
+    <!-- Contenedor principal: dos columnas -->
+    <section class="w-full flex gap-6 mt-24 justify-center mb-12">
+
+        <!-- Columna izquierda -->
+        <div class="flex flex-col w-[50%] gap-6">
+
+            <!-- Detalle PQRSD -->
+            <div class="bg-white border border-gray-300 shadow-lg p-10 rounded-xl">
+                <!-- Encabezado y resto del contenido de detalle PQRSD -->
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="text-3xl md:text-3xl font-bold text-[#0B2C66] font-[Poppins]">
+                        Detalle de PQRSD
+                    </h2>
+                    <a href="/consultarPqrsd"
+                        class="inline-flex items-center gap-2 bg-orange-500 text-black font-semibold py-2 px-6 rounded-md shadow-sm transform hover:-translate-y-1 transition-all duration-300 hover:bg-[#0B2C66] hover:text-white">
+                        Salir
+                    </a>
+                </div>
+
+                <!-- Datos del solicitante -->
+                <div th:if="${pqrsd.usuario.tipoSolicitante.name() != 'ANONIMO'}"
+                    class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 p-4 bg-gray-50 border border-gray-200 rounded-none">
+                    <p><strong>Nombre:</strong> <span th:text="${pqrsd.usuario.nombre}"></span></p>
+                    <p><strong>C.C:</strong> <span th:text="${pqrsd.usuario.identificacion}"></span></p>
+                    <p><strong>Correo:</strong> <span th:text="${pqrsd.usuario.correo}"></span></p>
+                    <p><strong>Teléfono:</strong> <span th:text="${pqrsd.usuario.telefono}"></span></p>
+                </div>
+
+                <!-- Info general -->
+                <div class="space-y-3 mb-8">
+                    <p><strong>Número de radicado:</strong> <span th:text="${pqrsd.radicado}"></span></p>
+                    <p><strong>Fecha de radicado:</strong> <span
+                            th:text="${#temporals.format(pqrsd.fechaRadicado,'dd/MM/yyyy')}"></span></p>
+                    <p><strong>Tipo de solicitud:</strong> <span th:text="${pqrsd.tipoPqrsd.displayName}"></span></p>
+                    <p><strong>Asunto:</strong> <span th:text="${pqrsd.asunto}"></span></p>
+                    <p><strong>Descripción:</strong> <span th:text="${pqrsd.descripcion}"></span></p>
+                </div>
+
+                <!-- Campos específicos -->
+                <div class="space-y-3 mb-8">
+                    <div th:if="${pqrsd.documentoSolicitado != null}">
+                        <p><strong>Documento solicitado:</strong> <span th:text="${pqrsd.documentoSolicitado}"></span>
+                        </p>
+                    </div>
+                    <div th:if="${pqrsd.personasInvolucradas != null}">
+                        <p><strong>Personas involucradas:</strong> <span th:text="${pqrsd.personasInvolucradas}"></span>
+                        </p>
+                    </div>
+                    <div th:if="${pqrsd.fechaHecho != null}">
+                        <p><strong>Fecha del hecho:</strong> <span
+                                th:text="${#temporals.format(pqrsd.fechaHecho,'dd/MM/yyyy')}"></span></p>
+                    </div>
+                </div>
+
+                <!-- Adjuntos -->
+                <div class="mt-6">
+                    <h3 class="text-lg font-bold text-[#0B2C66] mb-3">Adjuntos</h3>
+                    <ul th:if="${!#lists.isEmpty(pqrsd.adjuntos)}" class="list-disc list-inside space-y-1">
+                        <li th:each="adj : ${pqrsd.adjuntos}">
+                            <a th:href="@{${adj.rutaArchivo}}" target="_blank"
+                                class="text-blue-600 hover:text-blue-800 underline transition-colors duration-200"
+                                th:text="${adj.nombre}"></a>
+                        </li>
+                    </ul>
+                    <p th:if="${#lists.isEmpty(pqrsd.adjuntos)}" class="text-gray-600 italic">No tiene adjuntos
+                        asociados</p>
+                </div>
+
+                <!-- Historial de Estados -->
+                <div class="mt-6">
+                    <h3 class="text-lg font-semibold mb-4">Historial de Estados</h3>
+                    <div class="flex items-start space-x-4 overflow-x-auto">
+                        <div th:each="h, iterStat : ${historial}" class="flex flex-col items-center relative">
+                            <!-- Circulito con chulo -->
+                            <div
+                                class="w-8 h-8 rounded-full bg-[#cbe558] text-black flex items-center justify-center text-lg font-bold">
+                                ✓
+                            </div>
+
+                            <!-- Estado clicable -->
+                            <div x-data="{ open: false }" class="flex flex-col items-center mt-2 min-w-[80px]">
+                                <div @click="open = !open"
+                                    class="text-sm font-medium text-gray-800 whitespace-nowrap cursor-pointer"
+                                    th:text="${h.nuevoEstado.displayName}"></div>
+
+                                <!-- Comentario, posición absoluta para no afectar otras bolitas -->
+                                <div x-show="open"
+                                    class="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 text-xs text-gray-500 p-2 bg-gray-100 rounded shadow z-50 max-w-xs"
+                                    th:if="${h.comentario != null}" th:text="${h.comentario}"></div>
+                            </div>
+
+                            <span class="text-xs text-gray-500 mt-1"
+                                th:text="${#temporals.format(h.fechaCambio, 'dd/MM/yyyy HH:mm')}"></span>
+
+                            <!-- Flecha hacia el siguiente estado -->
+                            <div th:if="${!iterStat.last}"
+                                class="absolute right-[-20px] top-1/2 transform -translate-y-1/2 text-gray-400 text-lg font-bold">
+                                →</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat con ciudadano -->
+            <div class="bg-white border border-gray-300 shadow-lg p-6 rounded-xl h-[500px] flex flex-col">
+
+                <h3 class="text-3xl md:text-3xl font-bold text-[#0B2C66] mb-4">Mensajes</h3>
+
+                <div
+                    class="overflow-y-auto p-4 bg-gray-100 rounded-xl space-y-4 scrollbar-thin scrollbar-thumb-[#0B2C66] scrollbar-track-gray-200 flex-1">
+                    <div th:if="${#lists.isEmpty(mensajes)}" class="text-gray-600 italic text-center py-8">
+                        No hay mensajes aún.
+                    </div>
+                    <div th:each="m : ${mensajes}" class="flex flex-col space-y-1"
+                        th:classappend="${m.funcionario != null} ? 'items-end' : 'items-start'">
+                        <div th:if="${m.funcionario != null}"
+                            class="bg-[#e9f7ea] p-3 shadow-sm max-w-[75%] rounded-none">
+                            <div class="text-xs text-[#0B2C66] font-semibold mb-1">
+                                Funcionario: <span th:text="${m.funcionario.nombre}"></span>
+                            </div>
+                            <div th:if="${m.tipoMensaje.name() == 'TEXTO'}" class="text-gray-800 mb-2"
+                                th:text="${m.contenido}"></div>
+                            <div th:if="${m.tipoMensaje.name() == 'ADJUNTO'}" class="mb-2">
+                                <div class="text-gray-800 mb-2" th:text="${m.contenido}"></div>
+                                <a th:href="${m.rutaArchivo}" target="_blank"
+                                    class="underline text-blue-600 text-sm font-medium">Descargar adjunto</a>
+                            </div>
+                            <div class="text-xs text-gray-500 mt-2 text-right"
+                                th:text="${#temporals.format(m.fechaCreacion, 'dd/MM/yyyy HH:mm')}"></div>
+                        </div>
+                        <div th:if="${m.funcionario == null}"
+                            class="bg-[#f0f9ff] p-3 shadow-sm max-w-[75%] rounded-none">
+                            <div class="text-xs text-[#02144E] font-semibold mb-1">
+                                Ciudadano: <span th:text="${m.usuario.nombre}"></span>
+                            </div>
+                            <div th:if="${m.tipoMensaje.name() == 'TEXTO'}" class="text-gray-800 mb-2"
+                                th:text="${m.contenido}"></div>
+                            <div th:if="${m.tipoMensaje.name() == 'ADJUNTO'}" class="mb-2">
+                                <div class="text-gray-800 mb-2" th:text="${m.contenido}"></div>
+                                <a th:href="${m.rutaArchivo}" target="_blank"
+                                    class="underline text-blue-600 text-sm font-medium">Descargar adjunto</a>
+                            </div>
+                            <div class="text-xs text-gray-500 mt-2 text-right"
+                                th:text="${#temporals.format(m.fechaCreacion, 'dd/MM/yyyy HH:mm')}"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <form th:action="@{'/funcionario/pqrsd/' + ${pqrsd.idPqrsd} + '/mensaje/registrar'}" method="post"
+                    enctype="multipart/form-data" class="mt-4 flex items-center gap-2">
+
+                    <textarea name="contenido" rows="2" placeholder="Escribe un mensaje..."
+                        class="flex-1 p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B2C66] resize-none"></textarea>
+
+                    <div class="flex items-center gap-2">
+                        <input type="file" name="archivo" accept=".pdf,.jpg,.png,.docx,.xlsx" class="hidden"
+                            id="fileInput">
+                        <label for="fileInput"
+                            class="cursor-pointer bg-gray-200 hover:bg-gray-300 p-3 rounded-xl flex items-center justify-center transition">
+                            📎
+                        </label>
+                        <span id="fileName" class="text-xs text-gray-500 max-w-[120px] truncate">Ningún archivo</span>
+                    </div>
+
+                    <button type="submit"
+                        class="bg-[#0B2C66] hover:bg-[#02144E] text-white p-3 rounded-xl transition transform hover:scale-105 flex items-center justify-center">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </form>
+
+            </div>
+        </div>
+
+        <!-- Columna derecha -->
+        <div class="flex flex-col w-[35%] gap-6">
+
+            <!-- Contenedor Respuestas -->
+            <div class="bg-white border border-gray-300 shadow-lg p-6 rounded-xl h-[595px] flex flex-col">
+
+                <h3 class="text-3xl md:text-3xl font-bold text-[#0B2C66] font-[Poppins] mb-4">Respuestas</h3>
+
+                <div class="mt-4 border border-gray-200 p-2 rounded-xl overflow-y-auto flex-1">
+                    <div th:if="${#lists.isEmpty(respuestas)}" class="mb-4">
+                        <p class="text-gray-600 italic">No hay respuestas previas</p>
+                    </div>
+                    <div th:each="resp, iterStat : ${respuestas}" class="mb-2">
+                        <button type="button"
+                            class="w-full text-left p-2 border border-gray-300 bg-gray-50 hover:bg-gray-100 flex justify-between items-center rounded-xl"
+                            onclick="this.nextElementSibling.classList.toggle('hidden')">
+                            <span
+                                th:text="'Respuesta ' + ${iterStat.count} + ' - ' + ${resp.funcionario.nombre}"></span>
+                            <span th:text="${#temporals.format(resp.fechaRespuesta,'dd/MM/yyyy')}"></span>
+                        </button>
+                        <div class="hidden p-2 border border-t-0 border-gray-300 max-h-[150px] overflow-y-auto rounded-xl">
+                            <p th:text="${resp.textoRespuesta}"></p>
+                            <ul th:if="${!#lists.isEmpty(resp.adjuntos)}" class="list-disc list-inside mt-2">
+                                <li th:each="adj : ${resp.adjuntos}">
+                                    <a th:href="@{${adj.rutaArchivo}}" class="text-blue-600 underline"
+                                        th:text="${adj.nombre}"></a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="formRespuesta"
+                    th:action="@{'/funcionario/pqrsd/' + ${pqrsd.idPqrsd} + '/respuesta/registrar'}" method="post"
+                    enctype="multipart/form-data" class="mt-4 flex flex-col gap-3">
+
+                    <textarea name="texto" id="textoRespuesta" rows="3" placeholder="Escribe tu respuesta..."
+                        class="w-full border border-gray-300 p-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0B2C66] focus:border-[#0B2C66]"></textarea>
+
+                    <input type="file" name="archivo" id="archivoRespuesta" class="w-full">
+
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" name="esFinal" class="h-4 w-4">
+                        <span>Respuesta final</span>
+                    </label>
+
+                    <button type="submit"
+                        class="bg-[#0B2C66] text-white font-semibold py-2 px-3 rounded-xl shadow-sm hover:bg-[#02144E] transition transform hover:scale-105 flex items-center justify-center gap-2 self-start ml-[40%]">
+                        <i class="fas fa-paper-plane"></i>
+                        Enviar
+                    </button>
+                </form>
+            </div>
+            <!-- Contenedor actualización estado -->
+            <div class="bg-white border border-gray-300 shadow-lg p-6 rounded-xl h-[500px] flex flex-col">
+                <h3 class="text-3xl md:text-3xl font-bold text-[#0B2C66] mb-4">Actualizar Estado</h3>
+
+                <form th:action="@{'/funcionario/pqrsd/' + ${pqrsd.idPqrsd} + '/estado/actualizar'}" method="post"
+                    class="flex flex-col gap-4">
+
+                    <label class="font-semibold">Nuevo Estado</label>
+                    <select name="nuevoEstado" required
+                        class="border border-gray-300 p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0B2C66]">
+                        <option value="" disabled selected>....</option>
+                        <th:block th:each="entry : ${estadosPqrsd}">
+                            <option th:value="${entry.key}" th:text="${entry.value}"></option>
+                        </th:block>
+                    </select>
+                    <label class="font-semibold">Comentario (opcional)</label>
+                    <textarea name="comentario" rows="3" placeholder="Escribe un comentario..."
+                        class="border border-gray-300 p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0B2C66]"></textarea>
+
+                    <button type="submit"
+                        class="bg-[#0B2C66] text-white font-semibold py-2 px-3 rounded-xl shadow-sm hover:bg-[#02144E] transition transform hover:scale-105 flex items-center justify-center gap-2 self-start ml-[35%]">
+                        <i class="fas fa-check"></i>
+                        Actualizar
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        </div>
+
+    </section>
+
+    <!-- Scripts -->
+    <div th:replace="layoutFuncionario :: scripts"></div>
+
+    <!-- Script para actualizar el nombre del archivo seleccionado -->
+    <script>
+        const fileInputNombre = document.getElementById('fileInput');
+        const fileNameSpan = document.getElementById('fileName');
+
+        fileInputNombre.addEventListener('change', function () {
+            if (this.files && this.files.length > 0) {
+                fileNameSpan.textContent = this.files[0].name;
+            } else {
+                fileNameSpan.textContent = "Ningún archivo";
+            }
+        });
+    </script>
+
+    <!-- Script de validación -->
+    <script>
+        const form = document.getElementById('formRespuesta');
+        const textarea = document.getElementById('textoRespuesta');
+        const fileInput = document.getElementById('archivoRespuesta');
+
+        form.addEventListener('submit', function (event) {
+            const texto = textarea.value.trim();
+            const archivoSeleccionado = fileInput.files.length > 0;
+
+            if (!texto && !archivoSeleccionado) {
+                event.preventDefault(); // Evita el envío
+                // NO hacemos nada más, solo se bloquea el envío
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:fragment="head (pageTitle)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title th:text="${pageTitle} ?: 'Mi App'">Mi App</title>
+  <link rel="icon" href="/images/faviAdmin.png" type="image/png">
+
+  <!-- Tailwind (single include) y fuentes -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+
+
+  <style>
+    :root {
+      --navy: #212d3b;
+      --sidebar-bg: #ffffff;
+      --text-primary: #212d3b;
+      --muted: #6b7280;
+      --accent: #2b6cb0;
+
+      /* tamaños controlados */
+      --sidebar-collapsed: 72px;
+      --sidebar-expanded: 267px;
+      /* más ancho para ver subopciones completas */
+      --submenu-indent: 32px;
+      --icon-box: 28px;
+      --chev-box: 16px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      background: #f7f8fb;
+    }
+
+    header#header {
+      background: var(--navy);
+      color: #fff;
+      height: 72px;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      box-shadow: 0 2px 6px rgba(2, 6, 23, .15);
+    }
+
+    header#header nav {
+      height: 100%;
+      align-items: center
+    }
+
+    /* ---------- SIDEBAR ---------- */
+    aside#sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      width: var(--sidebar-collapsed);
+      /* cerrado */
+      background: var(--sidebar-bg);
+      color: var(--text-primary);
+      box-shadow: 2px 0 6px rgba(15, 23, 42, .06);
+      z-index: 50;
+      overflow-y: auto;
+      /* evita “jump” por aparición/desaparición de scrollbar */
+      scrollbar-gutter: stable;
+      transition: width 260ms cubic-bezier(.2, .7, .2, 1), transform 220ms ease;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      /* submenús no se salen cuando está cerrado */
+      contain: layout paint;
+      /* micro-optimización visual */
+      will-change: width;
+    }
+
+    aside#sidebar.expanded {
+      width: var(--sidebar-expanded)
+    }
+
+    /* abierto */
+
+    /* Mobile off-canvas */
+    @media (max-width:768px) {
+      aside#sidebar {
+        transform: translateX(-110%);
+        width: 260px
+      }
+
+      aside#sidebar.mobile-open {
+        transform: translateX(0);
+        box-shadow: 10px 0 40px rgba(2, 6, 23, .25)
+      }
+    }
+
+    .sidebar-brand {
+      height: 86px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px;
+      border-bottom: 1px solid rgba(15, 23, 42, .04);
+    }
+
+    .sidebar-brand img.logo-mini {
+      width: 38px;
+      height: 38px;
+      object-fit: contain
+    }
+
+    .sidebar-brand .brand-text {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--text-primary);
+      opacity: 0;
+      transition: opacity 220ms;
+      white-space: nowrap;
+    }
+
+    aside#sidebar.expanded .sidebar-brand .brand-text {
+      opacity: 1
+    }
+
+    .menu {
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      row-gap: 4px
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 180ms;
+      color: var(--text-primary);
+      user-select: none;
+      min-height: 44px;
+      /* altura estable para que nada “salte” */
+    }
+
+    /* Icono estable y centrado (evita jiggle vertical) */
+    .menu-item .icon {
+      flex: 0 0 var(--icon-box);
+      width: var(--icon-box);
+      height: var(--icon-box);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+    }
+
+    .menu-item .icon i {
+      font-size: 18px;
+      line-height: 1;
+      display: block
+    }
+
+    /* Etiqueta: no cambia altura; solo se desvanece/traslada sin afectar layout */
+    .menu-item .label {
+      font-weight: 600;
+      opacity: 0;
+      transform: translateX(-6px);
+      transition: opacity 200ms ease, transform 200ms ease;
+      white-space: nowrap;
+    }
+
+    aside#sidebar.expanded .menu-item .label {
+      opacity: 1;
+      transform: translateX(0)
+    }
+
+    .menu-item:hover {
+      background: rgba(2, 6, 23, .03)
+    }
+
+    /* Chevron con ancho fijo para que no cambie el layout al aparecer */
+    .chev {
+      margin-left: auto;
+      flex: 0 0 var(--chev-box);
+      width: var(--chev-box);
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      opacity: 0;
+      transition: opacity 200ms;
+    }
+
+    aside#sidebar.expanded .chev {
+      opacity: 1
+    }
+
+    /* ---------- SUBMENÚ ---------- */
+    .submenu {
+      overflow: hidden;
+      max-height: 0;
+      transition: max-height 300ms ease, opacity 200ms ease;
+      padding-left: var(--submenu-indent);
+      display: block;
+      opacity: 0;
+    }
+
+    .submenu.open {
+      opacity: 1
+    }
+
+    .submenu li a {
+      display: block;
+      padding: 8px 6px;
+      border-radius: 6px;
+      font-size: .95rem;
+      color: var(--text-primary);
+      white-space: nowrap;
+      /* una sola línea */
+      overflow: visible;
+      /* sin cortar texto */
+      text-overflow: unset;
+    }
+
+    .submenu li a:hover {
+      background: rgba(2, 6, 23, .03)
+    }
+
+    /* Etiquetas ocultas cuando está colapsado (sin quitar espacio vertical del item) */
+    aside#sidebar:not(.expanded) .menu-item .label {
+      opacity: 0;
+      pointer-events: none
+    }
+
+    /* ---------- TIPOGRAFÍA COLORES ---------- */
+    .menu-item .label,
+    .submenu a {
+      font-family: 'Poppins', sans-serif;
+      color: #726E6E;
+    }
+
+    .menu-item .icon i,
+    .menu-item .chev i {
+      color: #757575
+    }
+
+    /* ---------- TÍTULO DE SECCIÓN ---------- */
+    /* Mantiene espacio siempre para evitar “empuje” al aparecer */
+    .menu-section-title {
+      margin: 8px 8px 6px 8px !important;
+      padding: 0 8px !important;
+      height: 24px;
+      line-height: 24px;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 200ms ease;
+    }
+
+    #sidebar.expanded .menu-section-title {
+      opacity: 1;
+      visibility: visible
+    }
+
+    /* ---------- SCROLLBAR ---------- */
+    aside#sidebar::-webkit-scrollbar {
+      width: 8px
+    }
+
+    aside#sidebar::-webkit-scrollbar-thumb {
+      background: rgba(2, 6, 23, .08);
+      border-radius: 8px
+    }
+
+    /* ---------- NAV LEFT (si lo usas) ---------- */
+    .nav-left {
+      padding-left: 140px
+    }
+
+    @media (max-width:768px) {
+      .nav-left {
+        padding-left: 16px
+      }
+    }
+
+    /* --------- USER DROPDOWN TIPOGRAFÍA --------- */
+    #userBtn span,
+    #userDropdown {
+      font-family: 'Poppins', sans-serif;
+    }
+
+    #userDropdown .font-semibold {
+      font-family: 'Poppins', sans-serif;
+      color: #212d3b;
+      /* igual que --text-primary */
+    }
+
+    #userDropdown .text-sm {
+      font-family: 'Poppins', sans-serif;
+      color: #6b7280;
+      /* gris suave, igual que .muted */
+    }
+
+    #userDropdown a {
+      font-family: 'Poppins', sans-serif;
+    }
+
+    #userDropdown a.text-red-600 {
+      font-weight: 600;
+    }
+
+    /* Estado inicial (oculto) */
+    .user-dropdown {
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 220ms ease, transform 220ms ease;
+      pointer-events: none;
+      /* evita clicks cuando está invisible */
+    }
+
+    /* Estado visible */
+    .user-dropdown.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .user-dropdown-menu {
+      position: absolute;
+      top: 100%;
+      /* Aparece justo debajo del item padre */
+      left: -40px;
+      /* Se corre un poco hacia la izquierda */
+      margin-top: 20px;
+      /* Lo baja un poquito más */
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 8px 0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      min-width: 200px;
+      /* Más ancho */
+      z-index: 1000;
+    }
+
+    .submenu .submenu-item {
+      padding: 10px 16px;
+      font-size: 14px;
+      color: #333;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .submenu .submenu-item:hover {
+      background: #f5f5f5;
+    }
+  </style>
+</head>
+
+<body class="antialiased">
+  <!-- HEADER -->
+  <header id="header" th:fragment="header" class="bg-gray-900">
+    <nav class="flex items-center justify-between h-20 px-[0.5%]">
+
+      <!-- Logo a la izquierda -->
+      <div class="flex items-center">
+        <a th:href="@{/dashboardSuperAdmin}" class="flex items-center">
+          <img src="/images/idea_pro_log2.png" alt="Logo IDEA PRO" class="h-10 md:h-12 w-auto object-contain" />
+        </a>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <button title="Notificaciones" type="button" class="p-2 rounded-full hover:bg-white/10">
+          <i class="fas fa-bell text-white"></i>
+        </button>
+
+        <!-- Siempre renderizamos el control usuario; si no hay sesión, mostramos opciones de invitado -->
+        <div class="relative mr-10">
+          <button id="userBtn" type="button"
+            class="flex items-center gap-3 px-3 py-2 rounded-full hover:bg-white/6 focus:outline-none">
+            <div class="w-9 h-9 rounded-full overflow-hidden ring-2 ring-white/40">
+              <!-- Thymeleaf: si hay foto la mostrará, si no se muestra imagen por defecto -->
+              <img
+                th:if="${session != null and session.usuarioLogueado != null and session.usuarioLogueado.fotoPerfil != null and #strings.startsWith(session.usuarioLogueado.fotoPerfil, 'http')}"
+                th:src="${session.usuarioLogueado.fotoPerfil}" alt="foto" class="w-full h-full object-cover" />
+              <img
+                th:if="${session != null and session.usuarioLogueado != null and session.usuarioLogueado.fotoPerfil != null and session.usuarioLogueado.fotoPerfil != '' and not #strings.startsWith(session.usuarioLogueado.fotoPerfil, 'http')}"
+                th:src="@{'/images/' + ${session.usuarioLogueado.fotoPerfil}}" alt="foto"
+                class="w-full h-full object-cover" />
+              <img
+                th:if="${session == null or session.usuarioLogueado == null or session.usuarioLogueado.fotoPerfil == null or session.usuarioLogueado.fotoPerfil == ''}"
+                th:src="@{/images/user-default.png}" alt="foto" class="w-full h-full object-cover" />
+            </div>
+            <span id="userName" class="hidden md:inline-block text-white font-semibold"
+              th:text="${session != null and session.usuarioLogueado != null ? session.usuarioLogueado.nombreUsuario : 'Invitado'}">Nombre
+              Usuario</span>
+            <i class="fas fa-chevron-down text-white hidden md:inline-block"></i>
+          </button>
+
+          <!-- Dropdown (inicialmente hidden con clase) -->
+          <div id="userDropdown" class="absolute right-0 mt-2 user-dropdown user-dropdown-menu
+           bg-white shadow-lg border border-gray-200 z-50">
+            <div class="p-4 border-b">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-full overflow-hidden">
+                  <img
+                    th:if="${session != null and session.usuarioLogueado != null and session.usuarioLogueado.fotoPerfil != null and #strings.startsWith(session.usuarioLogueado.fotoPerfil, 'http')}"
+                    th:src="${session.usuarioLogueado.fotoPerfil}" alt="foto" class="w-full h-full object-cover" />
+                  <img
+                    th:if="${session != null and session.usuarioLogueado != null and session.usuarioLogueado.fotoPerfil != null and session.usuarioLogueado.fotoPerfil != '' and not #strings.startsWith(session.usuarioLogueado.fotoPerfil, 'http')}"
+                    th:src="@{'/images/' + ${session.usuarioLogueado.fotoPerfil}}" alt="foto"
+                    class="w-full h-full object-cover" />
+                  <img
+                    th:if="${session == null or session.usuarioLogueado == null or session.usuarioLogueado.fotoPerfil == null or session.usuarioLogueado.fotoPerfil == ''}"
+                    th:src="@{/images/user-default.png}" alt="foto" class="w-full h-full object-cover" />
+                </div>
+                <div>
+                  <div class="font-semibold"
+                    th:text="${session != null and session.usuarioLogueado != null ? session.usuarioLogueado.nombreUsuario : 'Invitado'}">
+                    Nombre</div>
+                  <div class="text-sm text-gray-500"
+                    th:text="${session != null and session.usuarioLogueado != null ? session.usuarioLogueado.correoUsuario : 'invitado@local'}">
+                    correo@ejemplo.com</div>
+                </div>
+              </div>
+              <a th:if="${session != null and session.usuarioLogueado != null}"
+                th:href="@{/administrador/verPerfilAdmin}" class="inline-block mt-3">
+                <button
+                  class="px-3 py-1 rounded-full text-sm border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white transition">Ver
+                  mi perfil</button>
+              </a>
+            </div>
+            <div class="p-3">
+              <a th:if="${session != null and session.usuarioLogueado != null}"
+                th:href="@{/administrador/editarMiPerfilAdmin}"
+                class="block py-1 text-gray-700 hover:text-gray-900">Editar mi perfil</a>
+              <a th:if="${session != null and session.usuarioLogueado != null}" th:href="@{/logout}"
+                class="block py-1 text-red-600 font-semibold hover:text-red-800">Cerrar sesión</a>
+
+              <!-- Invitado -->
+              <a th:if="${session == null or session.usuarioLogueado == null}" th:href="@{/login}"
+                class="block py-1 text-gray-700 hover:text-gray-900">Iniciar sesión</a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </nav>
+  </header>
+
+  <!-- SIDEBAR -->
+  <div th:fragment="sidebar">
+    <!-- Mobile hamburger -->
+    <button id="sidebarToggle" aria-label="Abrir menú"
+      class="md:hidden fixed top-4 left-4 z-60 bg-white p-2 rounded-lg shadow" type="button">
+      <i class="fas fa-bars text-xl text-gray-700"></i>
+    </button>
+
+    <aside id="sidebar" class="rounded-r-lg" aria-label="Barra lateral">
+      <div class="sidebar-brand">
+        <img src="/images/faviAdmin.png" alt="icon" class="logo-mini" />
+        <div class="brand-text">IDEAPRO</div>
+      </div>
+
+      <nav class="flex-1 overflow-auto">
+        <ul class="menu space-y-1">
+          <li>
+            <a th:href="@{/dashboardSuperAdmin}" class="menu-item" role="link">
+              <div class="icon"><i class="fa-solid fa-house"></i></div>
+              <div class="label">Inicio</div>
+            </a>
+          </li>
+
+          <li class="menu-section-title mt-2 px-2 text-xs text-gray-400 font-semibold">COMPONENTES</li>
+
+          <!-- Administradores -->
+          <li>
+            <div class="menu-item has-sub" data-target="submenuStartup" role="button" tabindex="0">
+              <div class="icon"><i class="fas fa-user-friends"></i></div>
+              <div class="label">Administradores</div>
+              <div class="chev"><i class="fas fa-chevron-down"></i></div>
+            </div>
+            <ul id="submenuStartup" class="submenu">
+              <li><a th:href="@{/registrarAdministrador}">Registrar Administrador</a></li>
+              <li><a th:href="@{/gestionarAdministradores}">Gestionar Administradores</a></li>
+            </ul>
+          </li>
+          <!-- Funcionarios -->
+          <li>
+            <div class="menu-item has-sub" data-target="submenuUsuarios" role="button" tabindex="0">
+              <div class="icon"><i class="fas fa-user-friends"></i></div>
+              <div class="label">Funcionarios</div>
+              <div class="chev"><i class="fas fa-chevron-down"></i></div>
+            </div>
+            <ul id="submenuUsuarios" class="submenu">
+              <li><a th:href="@{/registrarFuncionario}">Registrar Funcionario</a></li>
+              <li><a th:href="@{/gestionarFuncionarios}">Gestionar Funcionarios</a></li>
+            </ul>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+    <div id="sidebarOverlay" class="hidden fixed inset-0 bg-black/40 z-40"></div>
+  </div>
+
+  <!-- SCRIPTS: toda la interactividad se inicializa después de DOMContentLoaded -->
+  <script th:fragment="scripts">
+    (function () {
+      function lg(...a) { console.log("[layout] >", ...a); }
+      function err(...a) { console.error("[layout] ERROR >", ...a); }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        lg("Script del layout cargado");
+
+        const sidebar = document.getElementById("sidebar");
+        const overlay = document.getElementById("sidebarOverlay");
+        const sidebarToggle = document.getElementById("sidebarToggle");
+        const userBtn = document.getElementById("userBtn");
+        const userDropdown = document.getElementById("userDropdown");
+        const subToggles = Array.from(document.querySelectorAll(".has-sub"));
+
+        lg("sidebar:", !!sidebar, sidebar);
+        lg("overlay:", !!overlay, overlay);
+        lg("sidebarToggle:", !!sidebarToggle, sidebarToggle);
+        lg("userBtn:", !!userBtn, userBtn);
+        lg("userDropdown:", !!userDropdown, userDropdown);
+        lg("subToggles count:", subToggles.length);
+
+        if (sidebar) {
+          sidebar.addEventListener("mouseenter", () => {
+            if (window.innerWidth > 768) sidebar.classList.add("expanded");
+          });
+          sidebar.addEventListener("mouseleave", () => {
+            if (window.innerWidth > 768) sidebar.classList.remove("expanded");
+          });
+        } else {
+          err("No se encontró #sidebar");
+        }
+
+        if (sidebarToggle) {
+          sidebarToggle.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (!sidebar) { err("sidebar ausente"); return; }
+            sidebar.classList.toggle("mobile-open");
+            if (overlay) overlay.classList.toggle("hidden");
+          });
+        }
+
+        if (overlay) {
+          overlay.addEventListener("click", () => {
+            if (sidebar) sidebar.classList.remove("mobile-open");
+            overlay.classList.add("hidden");
+          });
+        }
+
+        document.querySelectorAll(".submenu").forEach(s => {
+          s.style.maxHeight = '0px';
+          s.classList.remove('open');
+        });
+
+        subToggles.forEach(toggle => {
+          const targetId = toggle.dataset && toggle.dataset.target;
+          if (!targetId) { err("Elemento .has-sub sin data-target", toggle); return; }
+          const submenu = document.getElementById(targetId);
+          if (!submenu) { err("No existe submenu con id:", targetId); return; }
+
+          const openHandler = (ev) => {
+            ev.stopPropagation();
+            const shouldExpand = !sidebar?.classList.contains('expanded') && window.innerWidth > 768;
+            if (shouldExpand && sidebar) {
+              sidebar.classList.add('expanded');
+              setTimeout(() => toggleSubmenu(submenu, toggle), 160);
+            } else {
+              toggleSubmenu(submenu, toggle);
+            }
+          };
+
+          toggle.addEventListener("click", openHandler);
+          toggle.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openHandler(ev); }
+          });
+        });
+
+        function toggleSubmenu(submenu, toggleBtn) {
+          if (!submenu) return;
+          const isOpen = submenu.classList.contains('open');
+          document.querySelectorAll('.submenu.open').forEach(sm => {
+            sm.style.maxHeight = '0px';
+            sm.classList.remove('open');
+            const pb = sm.previousElementSibling;
+            if (pb) pb.setAttribute('aria-expanded', 'false');
+          });
+          if (!isOpen) {
+            submenu.classList.add('open');
+            submenu.style.maxHeight = submenu.scrollHeight + 'px';
+            if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
+          }
+        }
+
+        // 🔹 Dropdown usuario con transición
+        if (userBtn && userDropdown) {
+          userBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            userDropdown.classList.toggle('show'); // usamos "show" en lugar de "hidden"
+          });
+        } else {
+          if (!userBtn) err("userBtn no encontrado");
+          if (!userDropdown) err("userDropdown no encontrado");
+        }
+
+        // 🔹 Cerrar al hacer click fuera
+        document.addEventListener("click", (e) => {
+          if (userDropdown && userDropdown.classList.contains('show')) {
+            const inside = (userBtn && userBtn.contains(e.target)) || userDropdown.contains(e.target);
+            if (!inside) userDropdown.classList.remove('show');
+          }
+          if (sidebar && sidebar.classList.contains('mobile-open')) {
+            const insideSidebar = sidebar.contains(e.target) || (sidebarToggle && sidebarToggle.contains(e.target));
+            if (!insideSidebar) {
+              sidebar.classList.remove('mobile-open');
+              if (overlay) overlay.classList.add('hidden');
+            }
+          }
+        });
+
+        // 🔹 ESC para cerrar
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            if (sidebar) { sidebar.classList.remove('expanded'); sidebar.classList.remove('mobile-open'); }
+            if (overlay) overlay.classList.add('hidden');
+            if (userDropdown) userDropdown.classList.remove('show');
+          }
+        });
+      });
+    })();
+
+    sidebar.addEventListener("mouseleave", () => {
+      if (window.innerWidth > 768) {
+        sidebar.classList.remove("expanded");
+        document.querySelectorAll(".submenu.open").forEach(sm => {
+          sm.style.maxHeight = "0px";
+          sm.classList.remove("open");
+        });
+      }
+    });
+  </script>
+
+</body>
+
+</html>

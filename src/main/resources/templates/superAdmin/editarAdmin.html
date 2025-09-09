@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="layout :: head('Editar Administrador')">
+    <meta charset="UTF-8">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+</head>
+
+<body class="flex h-screen bg-[#D9D9D9] font-[Poppins]">
+    <!-- Sidebar -->
+    <div th:replace="layout :: sidebar"></div>
+    <!-- Header -->
+    <div th:replace="layout :: header"></div>
+
+    <!-- Contenedor principal -->
+    <div class="flex-1 flex flex-col">
+        <main class="flex-1 overflow-auto px-8 pt-36 flex justify-center items-start">
+            <!-- Card Formulario -->
+            <div class="bg-white shadow-2xl border border-gray-300 w-full max-w-5xl p-10 rounded-xl mt-12">
+                <h2 class="text-5xl font-semibold text-[#212d3b] mb-8 text-center relative left-[-2%]">
+                    Editar Administrador
+                </h2>
+
+                <form th:action="@{/administradores/actualizar/{id}(id=${funcionario.idFuncionario})}"
+                    th:object="${funcionario}" method="post" enctype="multipart/form-data" class="flex flex-col gap-6">
+
+                    <div class="flex gap-10 items-start">
+                        <!-- Columna 1: Foto -->
+                        <div class="relative flex flex-col items-center mt-[1%]">
+                            <div
+                                class="w-40 h-40 rounded-full border border-[#D9D9D9] flex items-center justify-center overflow-hidden relative">
+                                <img id="previewEditarAdmin"
+                                    th:src="${funcionario.fotoPerfil != null} ? ${funcionario.fotoPerfil} : '@{/img/default.png}'"
+                                    class="w-full h-full object-cover" alt="Vista previa de la foto" />
+                            </div>
+
+                            <!-- Botón "+" flotante -->
+                            <label for="fileInputEditarAdmin"
+                                class="absolute -bottom-0 right-0 w-10 h-10 bg-[#db8709] text-white rounded-full flex items-center justify-center cursor-pointer hover:bg-[#c77406] transition">
+                                <i class="fas fa-plus"></i>
+                            </label>
+                            <input id="fileInputEditarAdmin" type="file" name="file" accept="image/*"
+                                onchange="previewImageEditarAdmin(event)" class="hidden" />
+
+                            <input type="hidden" name="quitarFoto" id="quitarFotoInputEditarAdmin" value="false" />
+                        </div>
+
+                        <!-- Columna 2: Inputs -->
+                        <div class="flex-1 flex flex-col gap-6">
+                            <!-- Nombre -->
+                            <div>
+                                <label class="block text-sm font-medium text-[#212d3b] mb-2">
+                                    <i class="fas fa-user mr-2"></i>Nombre
+                                </label>
+                                <input type="text" th:field="*{nombre}" required
+                                    class="w-full px-4 py-2 border border-[#D9D9D9] rounded-md focus:outline-none focus:ring-2 focus:ring-[#db8709] focus:border-[#db8709] transition text-[#212d3b]">
+                            </div>
+
+                            <!-- Correo -->
+                            <div>
+                                <label class="block text-sm font-medium text-[#212d3b] mb-2">
+                                    <i class="fas fa-envelope mr-2"></i>Correo
+                                </label>
+                                <input type="email" th:field="*{correo}" required
+                                    class="w-full px-4 py-2 border border-[#D9D9D9] rounded-md focus:outline-none focus:ring-2 focus:ring-[#db8709] focus:border-[#db8709] transition text-[#212d3b]">
+                            </div>
+
+                            <!-- Botones -->
+                            <div class="mt-4 flex justify-end gap-4">
+                                <a th:href="@{/gestionarAdministradores}"
+                                    class="py-3 px-6 rounded-md text-white font-normal bg-[#212d3b] hover:bg-[#1a1a1a] transition transform hover:scale-105 shadow-lg whitespace-nowrap flex items-center justify-center">
+                                    <i class="fas fa-arrow-left mr-2"></i>Cancelar
+                                </a>
+                                <button type="submit"
+                                    class="py-3 px-6 rounded-md text-[#000000] font-normal bg-[#db8709] hover:bg-[#c77406] transition transform hover:scale-105 shadow-lg whitespace-nowrap flex items-center justify-center">
+                                    <i class="fas fa-save mr-2"></i>Actualizar Administrador
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+
+                <div th:replace="layout :: scripts"></div>
+
+                <script>
+                    function previewImageEditarAdmin(event) {
+                        const img = document.getElementById('previewEditarAdmin');
+                        if (event.target.files && event.target.files[0]) {
+                            img.src = URL.createObjectURL(event.target.files[0]);
+                            document.getElementById('quitarFotoInputEditarAdmin').value = 'false';
+                        }
+                    }
+                </script>
+</body>
+
+</html>

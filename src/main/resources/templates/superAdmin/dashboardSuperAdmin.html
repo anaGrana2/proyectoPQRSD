@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<link rel="stylesheet" th:href="@{/css/style.css}">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"
+  integrity="sha512-dQ+qE1X56aXp77ee8Hev3ksTlS2whmX+8xvR0qOqK+Jk5F9sIiwH5E4GZ8nh6M0xVQm4J6w0mG+R4hf6Uzv+Tg=="
+  crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+<head th:replace="layout :: head('Panel IDEA PRO')"></head>
+
+<body class="flex h-screen bg-[#D9D9D9] font-[Poppins]">
+  <!--LAYOUT-->
+  <!-- Sidebar -->
+  <div th:replace="layout :: sidebar"></div>
+  <!-- Header -->
+  <div th:replace="layout :: header"></div>
+  <!-- Scripts -->
+  <div th:replace="layout :: scripts"></div>
+
+  <!-- Contenido principal -->
+  <div class="flex-1 flex flex-col">
+    <!-- Main -->
+    <main class="flex-1 pt-40 px-4">
+      <!-- Bienvenida -->
+      <h1 class="text-4xl font-bold mb-12 ml-[40%]">Bienvenido Leo Ruiz</h1>
+
+      <!-- Cards -->
+      <div class="flex justify-center gap-8 mt-12 ml-28">
+
+        <!-- Card 1 -->
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-2xl transition w-[480px]">
+          <img src="/images/administradores.jpg" alt="Administradores" class="w-full h-48 object-cover">
+          <div class="p-6 text-center">
+            <h3 class="text-lg font-semibold mb-4">Gestión de Administradores</h3>
+            <a href="/gestionarAdministradores" class="inline-block bg-[#db8709] text-[#212d3b] px-16 py-1 rounded-lg shadow border-2 border-[#db8709] 
+              hover:bg-white hover:border-[#212d3b] hover:text-[#db8709] transition transform hover:-translate-y-1 duration-200 ease-out
+              text-1xl font-bold">
+              <i class="fas fa-arrow-right"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-2xl transition w-[480px]">
+          <img src="/images/funcionario.jpg" alt="Funcionarios" class="w-full h-48 object-cover">
+          <div class="p-6 text-center">
+            <h3 class="text-lg font-semibold mb-4">Gestión de Funcionarios</h3>
+            <a href="/gestionarFuncionarios" class="inline-block bg-[#db8709] text-[#212d3b] px-16 py-1 rounded-lg shadow border-2 border-[#db8709] 
+              hover:bg-white hover:border-[#212d3b] hover:text-[#db8709] transition transform hover:-translate-y-1 duration-200 ease-out
+              text-1xl font-bold">
+              <i class="fas fa-arrow-right"></i>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+</body>
+
+</html>
