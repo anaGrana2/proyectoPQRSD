@@ -30,7 +30,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Controller
 @RequiredArgsConstructor
-public class ConsultaPqrsdController {
+public class ConsultaPqrsdControllerAna {
 
     // Services required to handle business logic related to PQRSDs
     private final PqrsdService pqrsdService;

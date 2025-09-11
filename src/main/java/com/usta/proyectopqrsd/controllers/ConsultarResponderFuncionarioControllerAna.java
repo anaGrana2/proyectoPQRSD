@@ -38,7 +38,7 @@ import com.usta.proyectopqrsd.models.services.RespuestaService;
  */
 @Controller
 @RequestMapping("/funcionario/pqrsd")
-public class ConsultarResponderFuncionarioController {
+public class ConsultarResponderFuncionarioControllerAna {
 
     private final PqrsdService pqrsdService;
     private final PqrsdHistorialEstadoService historialEstadoService;
@@ -53,7 +53,7 @@ public class ConsultarResponderFuncionarioController {
      * @param respuestaService service to manage responses to PQRSD
      * @param mensajeService service to handle chat messages linked to PQRSD
      */
-    public ConsultarResponderFuncionarioController(PqrsdService pqrsdService,
+    public ConsultarResponderFuncionarioControllerAna(PqrsdService pqrsdService,
                                                    PqrsdHistorialEstadoService historialEstadoService,
                                                    RespuestaService respuestaService,
                                                    PqrsdMensajeService mensajeService) {

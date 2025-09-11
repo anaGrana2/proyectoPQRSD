@@ -27,7 +27,7 @@ import com.usta.proyectopqrsd.models.services.AdjuntoService;
  */
 @RestController
 @RequestMapping("/api/adjuntos")
-public class AdjuntoController {
+public class AdjuntoControllerAna {
 
     /**
      * Service layer dependency for handling business logic related to attachments.
