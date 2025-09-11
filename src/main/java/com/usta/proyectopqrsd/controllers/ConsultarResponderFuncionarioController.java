@@ -20,6 +20,22 @@ import com.usta.proyectopqrsd.models.services.PqrsdMensajeService;
 import com.usta.proyectopqrsd.models.services.PqrsdService;
 import com.usta.proyectopqrsd.models.services.RespuestaService;
 
+/**
+ * Controller responsible for handling requests related to PQRSD 
+ * (Petitions, Complaints, Claims, Suggestions, and Denunciations) 
+ * from the perspective of a government employee ("funcionario").
+ *
+ * This controller provides endpoints for:
+ * - Viewing PQRSD details
+ * - Registering new responses
+ * - Sending chat messages
+ * - Updating PQRSD status
+ *
+ * Notes:
+ * - Currently, the logged-in funcionario is hardcoded with ID = 2L 
+ *   as a temporary solution until authentication is implemented.
+ * - All views are resolved using Thymeleaf templates.
+ */
 @Controller
 @RequestMapping("/funcionario/pqrsd")
 public class ConsultarResponderFuncionarioController {
@@ -29,6 +45,14 @@ public class ConsultarResponderFuncionarioController {
     private final RespuestaService respuestaService;
     private final PqrsdMensajeService mensajeService;
 
+    /**
+     * Constructor injection for required services.
+     *
+     * @param pqrsdService service handling PQRSD main operations
+     * @param historialEstadoService service to retrieve PQRSD state history
+     * @param respuestaService service to manage responses to PQRSD
+     * @param mensajeService service to handle chat messages linked to PQRSD
+     */
     public ConsultarResponderFuncionarioController(PqrsdService pqrsdService,
                                                    PqrsdHistorialEstadoService historialEstadoService,
                                                    RespuestaService respuestaService,
@@ -39,7 +63,15 @@ public class ConsultarResponderFuncionarioController {
         this.mensajeService = mensajeService;
     }
 
-    // Mostrar detalle de PQRSD y respuestas
+    /**
+     * Displays the details of a PQRSD, including its history, responses,
+     * messages, and assigned funcionario.
+     *
+     * @param id ID of the PQRSD
+     * @param model Spring model to pass attributes to the view
+     * @return Thymeleaf view for funcionario to see PQRSD details
+     * @throws RuntimeException if the PQRSD is not found
+     */
     @GetMapping("/{id}/detalle")
     public String verDetallePqrsdFuncionario(@PathVariable Long id, Model model) {
         PqrsdEntity pqrsd = pqrsdService.findById(id);
@@ -60,62 +92,100 @@ public class ConsultarResponderFuncionarioController {
         
         model.addAttribute("tiposPqrsd", TipoPqrsd.getDisplayNames());
         model.addAttribute("estadosPqrsd", EstadoPqrsd.getDisplayNames());
-        return "funcionarioRespuesta/respuestaPqrsd"; // Vista única combinada
+        return "funcionarioRespuesta/respuestaPqrsd"; // Unified view for details and responses
     }
 
-    // Registrar nueva respuesta
+    /**
+     * Registers a new response to a PQRSD.
+     *
+     * @param id ID of the PQRSD
+     * @param texto response content (text)
+     * @param esFinal flag indicating if the response is final
+     * @param archivo optional file attached to the response
+     * @return redirect to the detail view of the PQRSD
+     * @throws Exception if response registration fails
+     */
     @PostMapping("/{id}/respuesta/registrar")
-public String registrarRespuesta(@PathVariable Long id,
-                                 @RequestParam String texto,
-                                 @RequestParam(defaultValue = "false") Boolean esFinal,
-                                 @RequestParam(required = false) MultipartFile archivo) throws Exception {
-    PqrsdEntity pqrsd = pqrsdService.findById(id);
-    if (pqrsd == null) {
-        throw new RuntimeException("No se encontró la PQRSD");
+    public String registrarRespuesta(@PathVariable Long id,
+                                     @RequestParam String texto,
+                                     @RequestParam(defaultValue = "false") Boolean esFinal,
+                                     @RequestParam(required = false) MultipartFile archivo) throws Exception {
+        PqrsdEntity pqrsd = pqrsdService.findById(id);
+        if (pqrsd == null) {
+            throw new RuntimeException("No se encontró la PQRSD");
+        }
+
+        // TODO: Replace hardcoded ID with authenticated funcionario's ID once login is implemented
+        Long idFuncionario = 2L;
+
+        respuestaService.registrarRespuesta(pqrsd, idFuncionario, texto, esFinal, archivo);
+
+        return "redirect:/funcionario/pqrsd/" + id + "/detalle";
     }
 
-    Long idFuncionario;
+    /**
+     * Registers a new message (chat-like communication) linked to a PQRSD.
+     *
+     * @param id ID of the PQRSD
+     * @param contenido optional text content of the message
+     * @param archivo optional file attached to the message
+     * @return redirect to the detail view of the PQRSD
+     * @throws Exception if message registration fails
+     */
+    @PostMapping("/{id}/mensaje/registrar")
+    public String registrarMensaje(@PathVariable Long id,
+                                   @RequestParam(required = false) String contenido,
+                                   @RequestParam(required = false) MultipartFile archivo) throws Exception {
+        PqrsdEntity pqrsd = pqrsdService.findById(id);
+        if (pqrsd == null) throw new RuntimeException("PQRSD no encontrada");
 
-    // ---- MODO HÍBRIDO TEMPORAL ----
-    // Aquí normalmente obtendrías el funcionario logueado de la sesión.
-    // Mientras no haya login, usamos el ID fijo 4.
-    idFuncionario = 4L;
+        // TODO: Replace hardcoded ID with authenticated funcionario's ID
+        Long idFuncionario = 2L;
 
-    // registrar respuesta
-    respuestaService.registrarRespuesta(pqrsd, idFuncionario, texto, esFinal, archivo);
+        if (archivo != null && !archivo.isEmpty()) {
+            mensajeService.crearMensajeAdjunto(id, idFuncionario, archivo, contenido);
+        } else if (contenido != null && !contenido.isBlank()) {
+            mensajeService.crearMensajeTexto(id, idFuncionario, contenido);
+        }
 
-    return "redirect:/funcionario/pqrsd/" + id + "/detalle";
-}
-@PostMapping("/{id}/mensaje/registrar")
-public String registrarMensaje(@PathVariable Long id,
-                               @RequestParam(required = false) String contenido,
-                               @RequestParam(required = false) MultipartFile archivo) throws Exception {
-    PqrsdEntity pqrsd = pqrsdService.findById(id);
-    if (pqrsd == null) throw new RuntimeException("PQRSD no encontrada");
-
-    Long idFuncionario = 4L; // temporal, reemplazar por funcionario logueado
-
-    if (archivo != null && !archivo.isEmpty()) {
-        mensajeService.crearMensajeAdjunto(id, idFuncionario, archivo, contenido);
-    } else if (contenido != null && !contenido.isBlank()) {
-        mensajeService.crearMensajeTexto(id, idFuncionario, contenido);
+        return "redirect:/funcionario/pqrsd/" + id + "/detalle";
     }
 
-    return "redirect:/funcionario/pqrsd/" + id + "/detalle";
+    /**
+     * Updates the state of a PQRSD (e.g., open, in progress, closed).
+     *
+     * @param id ID of the PQRSD
+     * @param nuevoEstado new state to assign to the PQRSD
+     * @param comentario optional comment associated with the state change
+     * @return redirect to the detail view of the PQRSD
+     */
+    @PostMapping("/{id}/estado/actualizar")
+    public String actualizarEstado(@PathVariable Long id,
+                                   @RequestParam EstadoPqrsd nuevoEstado,
+                                   @RequestParam(required = false) String comentario) {
+
+        PqrsdEntity pqrsd = pqrsdService.findById(id);
+        if (pqrsd == null) throw new RuntimeException("PQRSD no encontrada");
+
+        // TODO: Replace hardcoded ID with authenticated funcionario's ID
+        Long idFuncionario = 2L;
+
+        pqrsdService.actualizarEstado(pqrsd, nuevoEstado, idFuncionario, comentario);
+
+        return "redirect:/funcionario/pqrsd/" + id + "/detalle";
+    }
 }
 
-@PostMapping("/{id}/estado/actualizar")
-public String actualizarEstado(@PathVariable Long id,
-                               @RequestParam EstadoPqrsd nuevoEstado,
-                               @RequestParam(required = false) String comentario) {
-
-    PqrsdEntity pqrsd = pqrsdService.findById(id);
-    if (pqrsd == null) throw new RuntimeException("PQRSD no encontrada");
-
-    Long idFuncionario = 4L; // temporal, reemplazar con login real
-
-    pqrsdService.actualizarEstado(pqrsd, nuevoEstado, idFuncionario, comentario);
-
-    return "redirect:/funcionario/pqrsd/" + id + "/detalle";
-}
-}
+/*
+ * --- Technical Summary ---
+ * This controller handles the "funcionario" (employee) workflow for managing PQRSD cases. 
+ * It allows employees to:
+ * - View details, state history, responses, and messages of a PQRSD
+ * - Register new responses with optional attachments
+ * - Send chat messages with text or attachments
+ * - Update the state of a PQRSD
+ *
+ * Authentication is not yet implemented; a hardcoded funcionario ID (2L) is used as a placeholder. 
+ * Once authentication is added, this controller should integrate with the session to retrieve 
+ * the actual logged-in funcionario.
+ */
